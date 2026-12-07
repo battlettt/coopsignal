@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "CoopSignal for WaterlooWorks",
+  "version": "0.1.0",
+  "description": "Overlays k-anonymous co-op compensation, 4-month net CAD take-home estimates, and live hiring-cycle signals on WaterlooWorks postings.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://waterlooworks.uwaterloo.ca/*",
+    "http://127.0.0.1:3410/*",
+    "http://localhost:3410/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://waterlooworks.uwaterloo.ca/*"],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

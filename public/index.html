@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CoopSignal | Verified Waterloo Co-op Comp &amp; Offer Intelligence</title>
+<style>
+  :root{
+    --bg:#f6f5f1;--card:#ffffff;--ink:#141413;--dim:#55534c;--line:#d9d7cf;
+    --acc:#9e6b00;--acc-bg:#fbf3dc;--ok:#15693c;--ok-bg:#e5f5ec;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#121211;--card:#1b1b19;--ink:#ecebe6;--dim:#a8a59c;--line:#2d2d29;--acc:#f2b84b;--acc-bg:rgba(242,184,75,.14);--ok:#5fd894;--ok-bg:rgba(95,216,148,.14)}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans)}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 20px 64px}
+  header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--ink);margin-bottom:24px}
+  h1{margin:0;font-size:clamp(28px,5vw,42px);letter-spacing:-.03em;line-height:1.05}
+  .sub{margin:6px 0 0;color:var(--dim);max-width:58ch}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font:600 12px var(--mono);background:var(--acc-bg);color:var(--acc)}
+  .banner{padding:12px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);margin-bottom:22px;font-size:13px;color:var(--dim)}
+  .banner b{color:var(--ink)}
+  .tabs{display:inline-flex;gap:4px;padding:4px;border-radius:999px;border:1px solid var(--line);background:var(--card);margin-bottom:20px}
+  .tabs button{border:0;background:transparent;color:var(--dim);padding:8px 16px;border-radius:999px;font:600 14px var(--sans);cursor:pointer}
+  .tabs button.on{background:var(--ink);color:var(--bg)}
+  .panel{display:none}.panel.on{display:block}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+  input,select{padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:14px var(--sans)}
+  .btn{padding:9px 16px;border:0;border-radius:8px;background:var(--ink);color:var(--bg);font:600 14px var(--sans);cursor:pointer}
+  .btn:hover{opacity:.9}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+  .card h3{margin:0;font-size:19px}
+  .tag{font:600 11px var(--mono);padding:3px 8px;border-radius:999px;background:var(--ok-bg);color:var(--ok)}
+  .metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0;padding:10px 0;border-block:1px solid var(--line)}
+  .metrics b{display:block;font:700 18px var(--mono)}
+  .metrics span{font-size:12px;color:var(--dim)}
+  .sigs{display:flex;flex-wrap:wrap;gap:6px;font:12px var(--mono);color:var(--dim)}
+  .sigs span{padding:2px 8px;border-radius:6px;border:1px solid var(--line)}
+  .cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-bottom:16px}
+  .field{display:grid;gap:4px;margin-bottom:10px}
+  .field label{font-size:12px;color:var(--dim);font-weight:600}
+  .msg{margin-top:10px;font:13px var(--mono);color:var(--ok)}
+  .err{color:#c8102e}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <span class="pill">@uwaterloo.ca verified &middot; k-anonymous (k &ge; 3)</span>
+      <h1>CoopSignal</h1>
+      <p class="sub">Real after-tax co-op compensation, cross-border J-1 take-home savings, and live hiring-cycle signals without linking your email to your submission.</p>
+    </div>
+  </header>
+
+  <div class="banner">
+    <b>Privacy &amp; data note:</b> Verified student emails are hashed one-way and discarded after OTP login. Exact salary ranges stay hidden until a company reaches 3+ submissions. Cohorts tagged <code>demo seed</code> are sample data for V1 exploration; live student submissions are tagged <code>verified</code>.
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="on" onclick="showTab('explore',this)">Explore Companies</button>
+    <button onclick="showTab('compare',this)">Compare Offers</button>
+    <button onclick="showTab('submit',this)">Verify &amp; Submit</button>
+  </div>
+
+  <section id="tab-explore" class="panel on">
+    <div class="toolbar">
+      <input id="q" placeholder="Search company or city (e.g. Stripe, Toronto)" oninput="loadCompanies()">
+      <select id="cityFilter" onchange="loadCompanies()">
+        <option value="">All cities</option>
+        <option>Waterloo, ON</option><option>Toronto, ON</option><option>Ottawa, ON</option>
+        <option>San Francisco, CA</option><option>Seattle, WA</option><option>New York, NY</option>
+        <option>Remote (Canada)</option>
+      </select>
+    </div>
+    <div id="companyGrid" class="grid"></div>
+  </section>
+
+  <section id="tab-compare" class="panel">
+    <div class="cmp-grid">
+      <div class="card">
+        <h3>Offer A</h3>
+        <div class="field"><label>Company</label><input id="a-co" value="Stripe"></div>
+        <div class="field"><label>City</label><select id="a-city"><option>San Francisco, CA</option><option>Seattle, WA</option><option>New York, NY</option><option>Toronto, ON</option><option>Waterloo, ON</option></select></div>
+        <div class="field"><label>Hourly rate (local currency)</label><input id="a-rate" type="number" value="58"></div>
+        <div class="field"><label>Housing stipend / month</label><input id="a-stip" type="number" value="2000"></div>
+      </div>
+      <div class="card">
+        <h3>Offer B</h3>
+        <div class="field"><label>Company</label><input id="b-co" value="Faire"></div>
+        <div class="field"><label>City</label><select id="b-city"><option>Waterloo, ON</option><option>Toronto, ON</option><option>San Francisco, CA</option><option>Seattle, WA</option><option>New York, NY</option></select></div>
+        <div class="field"><label>Hourly rate (local currency)</label><input id="b-rate" type="number" value="48"></div>
+        <div class="field"><label>Housing stipend / month</label><input id="b-stip" type="number" value="500"></div>
+      </div>
+    </div>
+    <button class="btn" onclick="runCompare()">Rank by 4-Month Net Savings (CAD)</button>
+    <div id="compareOut" class="grid" style="margin-top:16px"></div>
+  </section>
+
+  <section id="tab-submit" class="panel">
+    <div class="cmp-grid">
+      <div class="card">
+        <h3>1. Anonymous @uwaterloo.ca Verification</h3>
+        <div class="field"><label>Waterloo email (never stored with offers)</label><input id="auth-email" placeholder="you@uwaterloo.ca"></div>
+        <button class="btn" onclick="requestOTP()">Send 6-digit code</button>
+        <div id="otp-msg" class="msg"></div>
+        <div class="field" style="margin-top:14px"><label>Verification code</label><input id="auth-code" placeholder="123456"></div>
+        <button class="btn" onclick="verifyOTP()">Verify &amp; Issue Anonymous Token</button>
+        <div id="verify-msg" class="msg"></div>
+      </div>
+      <div class="card">
+        <h3>2. Submit Offer (Anonymous)</h3>
+        <div class="field"><label>Company</label><input id="sub-co" placeholder="e.g. Shopify"></div>
+        <div class="field"><label>City</label><select id="sub-city"><option>Toronto, ON</option><option>Waterloo, ON</option><option>Ottawa, ON</option><option>San Francisco, CA</option><option>Seattle, WA</option><option>New York, NY</option><option>Remote (Canada)</option></select></div>
+        <div class="field"><label>Hourly rate (local currency)</label><input id="sub-rate" type="number" value="45"></div>
+        <div class="field"><label>Housing stipend / month</label><input id="sub-stip" type="number" value="0"></div>
+        <div class="field"><label>Co-op term level (1-6)</label><input id="sub-lvl" type="number" min="1" max="6" value="3"></div>
+        <button class="btn" onclick="submitOffer()">Submit Verified Offer</button>
+        <div id="sub-msg" class="msg"></div>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+let sessionToken = localStorage.getItem('coopsignal_token') || '';
+
+function showTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('on'));
+  document.getElementById('tab-' + id).classList.add('on');
+  btn.classList.add('on');
+  if (id === 'compare') runCompare();
+}
+
+async function loadCompanies() {
+  const q = encodeURIComponent(document.getElementById('q').value || '');
+  const city = encodeURIComponent(document.getElementById('cityFilter').value || '');
+  const res = await fetch(`/api/companies?q=${q}&city=${city}`);
+  const data = await res.json();
+  const grid = document.getElementById('companyGrid');
+  if (!data.companies.length) {
+    grid.innerHTML = '<div class="card">No matching companies yet.</div>';
+    return;
+  }
+  grid.innerHTML = data.companies.map(c => {
+    const srcLabel = c.verifiedSubmissions > 0 ? `${c.verifiedSubmissions} verified` : `${c.seededDemoSubmissions} demo seed`;
+    const body = c.kAnonymous ? `
+      <div class="metrics">
+        <div><b>${c.currency} $${c.medianHourly}/hr</b><span>median (p25 $${c.p25Hourly} - p75 $${c.p75Hourly})</span></div>
+        <div><b>CAD $${c.medianNetSavingsCad.toLocaleString()}</b><span>est. 4-mo net savings</span></div>
+        <div><b>${c.currency} $${c.medianStipendMonthly}/mo</b><span>median housing stipend</span></div>
+        <div><b>${c.returnOfferPct}%</b><span>return offer rate</span></div>
+      </div>` : `<p style="color:var(--dim)">k-anonymity active: needs ${c.kMinRequired - c.submissions} more submission(s) to unlock salary bands.</p>`;
+    const sigs = Object.entries(c.signals || {}).map(([k, v]) => `<span>${k}: ${v}</span>`).join('');
+    return `<article class="card">
+      <div class="card-top"><h3>${c.company}</h3><span class="tag">${srcLabel}</span></div>
+      <div style="font-size:13px;color:var(--dim)">${c.cities.join(' · ')}</div>
+      ${body}
+      <div class="sigs">${sigs || '<span>No cycle signals yet</span>'}</div>
+    </article>`;
+  }).join('');
+}
+
+async function runCompare() {
+  const offers = [
+    { company: document.getElementById('a-co').value, city: document.getElementById('a-city').value, hourlyRate: Number(document.getElementById('a-rate').value), housingStipendMonthly: Number(document.getElementById('a-stip').value) },
+    { company: document.getElementById('b-co').value, city: document.getElementById('b-city').value, hourlyRate: Number(document.getElementById('b-rate').value), housingStipendMonthly: Number(document.getElementById('b-stip').value) }
+  ];
+  const res = await fetch('/api/compare', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ offers }) });
+  const data = await res.json();
+  document.getElementById('compareOut').innerHTML = data.ranked.map(r => `
+    <article class="card">
+      <div class="card-top"><h3>#${r.rank} ${r.company}</h3><span class="tag">${r.city}</span></div>
+      <div class="metrics">
+        <div><b>CAD $${r.netSavingsCad.toLocaleString()}</b><span>4-mo net savings after tax &amp; rent</span></div>
+        <div><b>CAD $${r.effectiveNetHourlyCad}/hr</b><span>effective net savings / hr</span></div>
+        <div><b>${r.currency} $${r.grossLocal.toLocaleString()}</b><span>gross comp (${r.effectiveTaxRatePct}% eff. tax)</span></div>
+        <div><b>${r.j1FicaExempt ? 'J-1 FICA Exempt' : 'CPP + EI'}</b><span>payroll tax rule applied</span></div>
+      </div>
+    </article>`).join('');
+}
+
+async function requestOTP() {
+  const el = document.getElementById('otp-msg');
+  el.className = 'msg';
+  const res = await fetch('/api/auth/request-code', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: document.getElementById('auth-email').value })
+  });
+  const data = await res.json();
+  if (!res.ok) { el.className = 'msg err'; el.textContent = data.error; return; }
+  el.textContent = data.devCode ? `Dev mode OTP code: ${data.devCode}` : 'Check your @uwaterloo.ca inbox.';
+}
+
+async function verifyOTP() {
+  const el = document.getElementById('verify-msg');
+  el.className = 'msg';
+  const res = await fetch('/api/auth/verify', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: document.getElementById('auth-email').value, code: document.getElementById('auth-code').value })
+  });
+  const data = await res.json();
+  if (!res.ok) { el.className = 'msg err'; el.textContent = data.error; return; }
+  sessionToken = data.token;
+  localStorage.setItem('coopsignal_token', sessionToken);
+  el.textContent = `Verified! Anonymous ID: ${data.anonId}`;
+}
+
+async function submitOffer() {
+  const el = document.getElementById('sub-msg');
+  el.className = 'msg';
+  const res = await fetch('/api/offers', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sessionToken },
+    body: JSON.stringify({
+      company: document.getElementById('sub-co').value,
+      city: document.getElementById('sub-city').value,
+      hourlyRate: Number(document.getElementById('sub-rate').value),
+      housingStipendMonthly: Number(document.getElementById('sub-stip').value),
+      coopLevel: Number(document.getElementById('sub-lvl').value)
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) { el.className = 'msg err'; el.textContent = data.error; return; }
+  el.textContent = `Saved anonymously under cohort "${data.companySlug}"!`;
+  loadCompanies();
+}
+
+loadCompanies();
+</script>
+</body>
+</html>

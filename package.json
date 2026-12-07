@@ -1,0 +1,14 @@
+{
+  "name": "coopsignal",
+  "version": "0.1.0",
+  "description": "Privacy-preserving, @uwaterloo.ca-verified co-op compensation, tax-adjusted take-home, and hiring-cycle intelligence platform",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js",
+    "seed": "node src/seed.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
